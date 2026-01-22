@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Juega Y Aprende- Informática</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 { color: #00ffcc; }
+    .pantalla { display: none; }
+    .visible { display: block; }
+    button {
+      margin: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: none;
+    }
+    input {
+      padding: 10px;
+      font-size: 16px;
+      text-align: center;
+      border-radius: 6px;
+      border: none;
+    }
+    .pregunta {
+      font-size: 20px;
+      margin: 20px 0;
+    }
+    table {
+      margin: auto;
+      border-collapse: collapse;
+      width: 80%;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #fff;
+      padding: 10px;
+    }
+    th {
+      background: #00ffcc;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+<h5>Arcade Digital / Gamer Educativo</h5>
+
+<h5>Ing.Everardo</h5>
+
+<!-- Sonidos locales -->
+<audio id="sonidoCorrecto" src="sonidos/correcto.wav"></audio>
+<audio id="sonidoIncorrecto" src="sonidos/incorrecto.wav"></audio>
+<audio id="sonidoFinal" src="sonidos/final.wav"></audio>
+
+<!-- Pantalla inicial -->
+<div id="inicio" class="pantalla visible">
+  <h2>🎮 Instrucciones</h2>
+  <p>Responde tantas preguntas como puedas.</p>
+  <p>⏱️ El tiempo cuenta hacia arriba.</p>
+  <p>❌ Al llegar a 6 errores, el juego termina.</p>
+  <p>🔀 Las preguntas salen aleatorias y no se repiten.</p>
+  <br>
+  <input type="text" id="nombre1" placeholder="Nombre del jugador 1"><br><br>
+  <input type="text" id="nombre2" placeholder="Nombre del jugador 2 (opcional)"><br><br>
+  <button onclick="iniciarJuego(1)">👤 Un jugador</button>
+  <button onclick="iniciarJuego(2)">👥 1 vs 1</button>
+</div>
+
+<!-- Pantalla de juego -->
+<div id="juego" class="pantalla">
+  <h2 id="turno"></h2>
+  <p id="cronometro">⏱️ Tiempo: 0 s</p>
+  <p id="marcador"></p>
+  <div id="contenedorPregunta"></div>
+</div>
+
+<!-- Pantalla de resultados -->
+<div id="resultados" class="pantalla">
+  <h2>📊 Resultados</h2>
+  <div id="tablaResultados"></div>
+  <h3 id="ganador"></h3>
+  <button onclick="imprimirReporte()">🖨️ Imprimir reporte</button>
+  <button onclick="mostrarRanking()">🏆 Ver ranking</button>
+  <button onclick="reiniciar()">🔄 Jugar de nuevo</button>
+</div>
+
+<!-- Pantalla ranking -->
+<div id="ranking" class="pantalla">
+  <h2>🏆 Mejores Puntajes</h2>
+  <div id="tablaRanking"></div>
+  <button onclick="pedirClave()">🗑️ Borrar ranking (docente)</button>
+  <button onclick="reiniciar()">🔄 Volver</button>
+</div>
+
+<script>
+const preguntasOriginales = [
+  { pregunta: "¿Qué es un programa?", opciones: ["Un conjunto de instrucciones", "Un cable", "Un virus", "Un archivo físico"], correcta: 0 },
+  { pregunta: "¿Qué es actualizar?", opciones: ["Borrar", "Mejorar o renovar", "Copiar", "Mover"], correcta: 1 },
+  { pregunta: "¿Qué es instalar un programa?", opciones: ["Borrarlo", "Copiarlo", "Prepararlo para usarse", "Imprimirlo"], correcta: 2 },
+  { pregunta: "¿Qué es apagar la computadora?", opciones: ["Reiniciarla", "Cerrar programas", "Cortar la energía", "Dormirla"], correcta: 2 },
+  { pregunta: "¿Qué es reiniciar?", opciones: ["Apagar definitivamente", "Encender de nuevo", "Dormir", "Cerrar sesión"], correcta: 1 },
+  { pregunta: "¿Qué es una aplicación?", opciones: ["Un cable", "Un programa", "Un archivo", "Un virus"], correcta: 1 },
+  { pregunta: "¿Qué es una videollamada?", opciones: ["Un mensaje", "Una llamada con video", "Un archivo", "Un programa"], correcta: 1 },
+  { pregunta: "¿Qué es un enlace (link)?", opciones: ["Un archivo", "Una conexión a otra página", "Un virus", "Un programa"], correcta: 1 },
+  { pregunta: "¿Qué es el hardware?", opciones: ["Programas", "Partes físicas", "Internet", "Archivos"], correcta: 1 },
+  { pregunta: "¿Qué es el software?", opciones: ["Cables", "Programas", "Pantalla", "Teclado"], correcta: 1 },
+  { pregunta: "¿Qué es un teclado?", opciones: ["Salida", "Entrada", "Almacenamiento", "Red"], correcta: 1 },
+  { pregunta: "¿Qué es un monitor?", opciones: ["Entrada", "Salida", "Proceso", "Red"], correcta: 1 },
+  { pregunta: "¿Qué es un mouse?", opciones: ["Entrada", "Salida", "Almacenamiento", "Proceso"], correcta: 0 },
+  { pregunta: "¿Qué es guardar un archivo?", opciones: ["Borrarlo", "Conservarlo", "Imprimirlo", "Moverlo"], correcta: 1 },
+  { pregunta: "¿Qué es cerrar sesión?", opciones: ["Apagar", "Salir de tu cuenta", "Reiniciar", "Dormir"], correcta: 1 },
+  { pregunta: "¿Qué es Internet?", opciones: ["Un programa", "Una red mundial", "Un archivo", "Un cable"], correcta: 1 },
+  { pregunta: "¿Qué es una contraseña?", opciones: ["Un virus", "Una clave de acceso", "Un programa", "Un archivo"], correcta: 1 },
+  { pregunta: "¿Qué es un navegador?", opciones: ["Un juego", "Un programa para navegar en internet", "Un archivo", "Un virus"], correcta: 1 },
+  { pregunta: "¿Qué es descargar?", opciones: ["Subir", "Bajar archivos", "Borrar", "Copiar"], correcta: 1 },
+  { pregunta: "¿Qué es imprimir?", opciones: ["Guardar", "Sacar en papel", "Borrar", "Enviar"], correcta: 1 },
+
+  { pregunta: "¿Qué es un archivo?", opciones: ["Un conjunto de datos guardados", "Un cable", "Un virus", "Un teclado"], correcta: 0 },
+  { pregunta: "¿Qué es un dispositivo de entrada?", opciones: ["Monitor", "Impresora", "Teclado", "Bocina"], correcta: 2 },
+  { pregunta: "¿Qué es un dispositivo de salida?", opciones: ["Mouse", "Monitor", "Teclado", "Micrófono"], correcta: 1 },
+  { pregunta: "¿Qué es un USB?", opciones: ["Un programa", "Un tipo de archivo", "Un dispositivo de almacenamiento", "Un virus"], correcta: 2 },
+  { pregunta: "¿Qué es una carpeta?", opciones: ["Un archivo", "Un conjunto de archivos", "Un virus", "Un programa"], correcta: 1 },
+  { pregunta: "¿Qué es copiar?", opciones: ["Mover un archivo", "Duplicar un archivo", "Borrarlo", "Imprimirlo"], correcta: 1 },
+  { pregunta: "¿Qué es pegar?", opciones: ["Mover", "Colocar lo copiado", "Borrar", "Cerrar"], correcta: 1 },
+  { pregunta: "¿Qué es cortar?", opciones: ["Duplicar", "Mover un archivo", "Imprimir", "Borrar"], correcta: 1 },
+  { pregunta: "¿Qué es una red?", opciones: ["Un juego", "Una conexión entre dispositivos", "Un programa", "Un archivo"], correcta: 1 },
+  { pregunta: "¿Qué es Wi-Fi?", opciones: ["Un virus", "Una red inalámbrica", "Un archivo", "Un cable"], correcta: 1 },
+  { pregunta: "¿Qué es un virus informático?", opciones: ["Un programa dañino", "Un archivo", "Un cable", "Un navegador"], correcta: 0 },
+  { pregunta: "¿Qué es un antivirus?", opciones: ["Un juego", "Un programa que protege", "Un archivo", "Un navegador"], correcta: 1 },
+  { pregunta: "¿Qué es un correo electrónico?", opciones: ["Un juego", "Un mensaje digital", "Un virus", "Un programa"], correcta: 1 },
+  { pregunta: "¿Qué es adjuntar un archivo?", opciones: ["Borrarlo", "Agregar a un mensaje", "Copiar", "Mover"], correcta: 1 },
+  { pregunta: "¿Qué es una impresora?", opciones: ["Entrada", "Salida", "Almacenamiento", "Proceso"], correcta: 1 },
+  { pregunta: "¿Qué es una bocina?", opciones: ["Entrada", "Salida", "Proceso", "Red"], correcta: 1 },
+  { pregunta: "¿Qué es un micrófono?", opciones: ["Entrada", "Salida", "Red", "Proceso"], correcta: 0 },
+  { pregunta: "¿Qué es un sistema operativo?", opciones: ["Un programa que controla la computadora", "Un virus", "Un archivo", "Un cable"], correcta: 0 },
+  { pregunta: "¿Qué es Windows?", opciones: ["Un archivo", "Un sistema operativo", "Un virus", "Un navegador"], correcta: 1 },
+  { pregunta: "¿Qué es guardar en la nube?", opciones: ["Guardar en USB", "Guardar en internet", "Imprimir", "Borrar"], correcta: 1 },
+  { pregunta: "¿Qué es cerrar un programa?", opciones: ["Apagar la computadora", "Salir del programa", "Reiniciar", "Dormir"], correcta: 1 },
+  { pregunta: "¿Qué es una presentación digital?", opciones: ["Un juego", "Un conjunto de diapositivas", "Un virus", "Un archivo físico"], correcta: 1 },
+  { pregunta: "¿Qué es una hoja de cálculo?", opciones: ["Un dibujo", "Una tabla digital", "Un juego", "Un virus"], correcta: 1 },
+  { pregunta: "¿Qué es un buscador?", opciones: ["Un programa para buscar en internet", "Un virus", "Un archivo", "Un cable"], correcta: 0 },
+  { pregunta: "¿Qué es una pestaña del navegador?", opciones: ["Una ventana", "Una hoja", "Una sección dentro del navegador", "Un archivo"], correcta: 2 },
+  { pregunta: "¿Qué es un icono?", opciones: ["Un archivo", "Una imagen que representa un programa", "Un virus", "Un cable"], correcta: 1 },
+  { pregunta: "¿Qué es el escritorio?", opciones: ["Una mesa", "La pantalla principal", "Un archivo", "Un programa"], correcta: 1 },
+  { pregunta: "¿Qué es formatear?", opciones: ["Ordenar archivos", "Borrar todo y dejar limpio", "Imprimir", "Copiar"], correcta: 1 },
+  { pregunta: "¿Qué es un procesador?", opciones: ["Una memoria", "El cerebro de la computadora", "Un cable", "Un virus"], correcta: 1 },
+  { pregunta: "¿Qué es la memoria RAM?", opciones: ["Almacenamiento permanente", "Memoria temporal", "Un virus", "Un programa"], correcta: 1 }
+];
+
+let modo = 1;
+let jugadores = [];
+let turno = 0;
+let preguntas = [];
+let cronometro = 0;
+let intervalo;
+const maxErrores = 6;
+const claveDocente = "tec123";
+
+function iniciarJuego(m) {
+  modo = m;
+  jugadores = [];
+
+  const nombre1 = document.getElementById("nombre1").value || "Jugador 1";
+  const nombre2 = document.getElementById("nombre2").value || "Jugador 2";
+
+  jugadores.push({ nombre: nombre1, aciertos: 0, errores: 0, tiempo: 0 });
+  if (modo === 2) jugadores.push({ nombre: nombre2, aciertos: 0, errores: 0, tiempo: 0 });
+
+  preguntas = mezclar([...preguntasOriginales]);
+  turno = 0;
+  cronometro = 0;
+
+  document.getElementById("inicio").classList.remove("visible");
+  document.getElementById("juego").classList.add("visible");
+
+  document.getElementById("turno").textContent = `Turno de: ${jugadores[turno].nombre}`;
+  actualizarMarcador();
+  mostrarPregunta();
+
+  clearInterval(intervalo);
+  intervalo = setInterval(() => {
+    cronometro++;
+    document.getElementById("cronometro").textContent = `⏱️ Tiempo: ${cronometro} s`;
+  }, 1000);
+}
+
+function mostrarPregunta() {
+  if (preguntas.length === 0) {
+    terminarJuego();
+    return;
+  }
+
+  const p = preguntas.pop();
+
+  // Mezclar opciones y recalcular índice correcto
+  const opcionesMezcladas = mezclar(p.opciones.map((texto, i) => ({ texto, esCorrecta: i === p.correcta })));
+  const nuevaCorrecta = opcionesMezcladas.findIndex(o => o.esCorrecta);
+
+  const contenedor = document.getElementById("contenedorPregunta");
+  contenedor.innerHTML = `<div class="pregunta">${p.pregunta}</div>`;
+
+  opcionesMezcladas.forEach((opcion, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = opcion.texto;
+    btn.onclick = () => responder(i, nuevaCorrecta);
+    contenedor.appendChild(btn);
+  });
+}
+
+function responder(seleccion, correcta) {
+  const jugador = jugadores[turno];
+
+  if (seleccion === correcta) {
+    jugador.aciertos++;
+    document.getElementById("sonidoCorrecto").play();
+  } else {
+    jugador.errores++;
+    document.getElementById("sonidoIncorrecto").play();
+  }
+
+  actualizarMarcador();
+
+  if (jugador.errores >= maxErrores) {
+    terminarJuego();
+    return;
+  }
+
+  if (modo === 2) {
+    turno = (turno + 1) % jugadores.length;
+    document.getElementById("turno").textContent = `Turno de: ${jugadores[turno].nombre}`;
+  }
+
+  mostrarPregunta();
+}
+
+function actualizarMarcador() {
+  let texto = jugadores.map(j => `👤 ${j.nombre} | ✅ ${j.aciertos} | ❌ ${j.errores}`).join(" — ");
+  document.getElementById("marcador").textContent = texto;
+}
+
+function terminarJuego() {
+  clearInterval(intervalo);
+  document.getElementById("sonidoFinal").play();
+
+  document.getElementById("juego").classList.remove("visible");
+  document.getElementById("resultados").classList.add("visible");
+
+  jugadores.forEach(j => j.tiempo = cronometro);
+
+  let tabla = `
+    <table>
+      <tr>
+        <th>Nombre</th>
+        <th>Aciertos</th>
+        <th>Errores</th>
+        <th>Tiempo (s)</th>
+      </tr>
+  `;
+  jugadores.forEach(j => {
+    tabla += `
+      <tr>
+        <td>${j.nombre}</td>
+        <td>${j.aciertos}</td>
+        <td>${j.errores}</td>
+        <td>${j.tiempo}</td>
+      </tr>
+    `;
+  });
+  tabla += "</table>";
+  document.getElementById("tablaResultados").innerHTML = tabla;
+
+  let ganador = jugadores[0];
+  if (modo === 2) {
+    ganador = jugadores.reduce((a, b) =>
+      b.aciertos > a.aciertos || (b.aciertos === a.aciertos && b.tiempo < a.tiempo) ? b : a
+    );
+  }
+
+  document.getElementById("ganador").textContent = `🏆 Ganador: ${ganador.nombre}`;
+
+  guardarRanking(ganador);
+}
+
+function reiniciar() {
+  document.getElementById("resultados").classList.remove("visible");
+  document.getElementById("ranking").classList.remove("visible");
+  document.getElementById("inicio").classList.add("visible");
+}
+
+function imprimirReporte() {
+  window.print();
+}
+
+function guardarRanking(jugador) {
+  let ranking = JSON.parse(localStorage.getItem("ranking")) || [];
+  ranking.push({ nombre: jugador.nombre, aciertos: jugador.aciertos, tiempo: jugador.tiempo });
+  ranking.sort((a, b) => b.aciertos - a.aciertos || a.tiempo - b.tiempo);
+  ranking = ranking.slice(0, 10);
+  localStorage.setItem("ranking", JSON.stringify(ranking));
+}
+
+function mostrarRanking() {
+  document.getElementById("resultados").classList.remove("visible");
+  document.getElementById("ranking").classList.add("visible");
+
+  const ranking = JSON.parse(localStorage.getItem("ranking")) || [];
+  if (ranking.length === 0) {
+    document.getElementById("tablaRanking").innerHTML = "<p>No hay registros aún.</p>";
+    return;
+  }
+
+  let tabla = `
+    <table>
+      <tr>
+        <th>Posición</th>
+        <th>Nombre</th>
+        <th>Aciertos</th>
+        <th>Tiempo (s)</th>
+      </tr>
+  `;
+  ranking.forEach((r, i) => {
+    tabla += `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${r.nombre}</td>
+        <td>${r.aciertos}</td>
+        <td>${r.tiempo}</td>
+      </tr>
+    `;
+  });
+  tabla += "</table>";
+  document.getElementById("tablaRanking").innerHTML = tabla;
+}
+
+function pedirClave() {
+  const clave = prompt("Ingresa la clave del docente:");
+  if (clave === claveDocente) {
+    borrarRanking();
+  } else {
+    alert("❌ Clave incorrecta.");
+  }
+}
+
+function borrarRanking() {
+  localStorage.removeItem("ranking");
+  document.getElementById("tablaRanking").innerHTML = "<p>Ranking borrado. ¡Listo para empezar de nuevo! 🎉</p>";
+}
+
+function mezclar(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+</script>
+
+</body>
+</html>
